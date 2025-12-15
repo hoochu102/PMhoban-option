@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>풍무 역세권 호반써밋 옵션견적</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<!-- Option Estimator for '풍무 역세권 호반써밋' -->
+<div id="pungmu-estimator" style="font-family:system-ui,Apple SD Gothic Neo,Malgun Gothic;max-width:900px;margin:18px auto;padding:18px;border:1px solid #e4e4e4;border-radius:8px;">
+  <h2 style="margin:0 0 8px 0;">풍무 역세권 호반써밋 — 옵션 견적기</h2>
+  <p style="margin:0 0 12px 0;color:#666;">타입을 선택하고 옵션을 선택하면 견적(부가세 포함)을 실시간 계산합니다.</p>
+
+  <label>타입:
+    <select id="unitType">
+      <option value="84A">84A</option>
+      <option value="84B">84B</option>
+      <option value="112A">112A</option>
+      <option value="112B">112B</option>
+    </select>
+  </label>
+
+  <div id="optionsArea" style="margin-top:14px;"></div>
+
+  <div style="margin-top:14px;padding:12px;background:#fafafa;border-radius:6px;border:1px dashed #eee;">
+    <strong>견적 내역</strong>
+    <div id="breakdown" style="margin-top:8px;"></div>
+    <h3 id="total" style="margin:8px 0 0 0;">총 옵션 금액: ₩0</h3>
+  </div>
+</div>
+
+<script>
+(() => {
+  // 데이터: 타입별 옵션 및 가격 (단위: 원, VAT 포함) — 출처: 첨부 PDF p46~52
+  const optionsByType = {
+    "84A": [
+      { id: "entrance_door", label: "현관 중문(3연동 슬라이딩)", price: 1600000 },
+      { id: "entrance_design", label: "현관 디자인 특화", price: 0, note: "112A 전용" },
+      { id: "floor_wide", label: "광폭 강마루 + 시트 판넬", price: 3220000 },
+      { id: "living_artwall_tile", label: "거실 아트월 타일(600x1200)", price: 2800000 },
+      { id: "kitchen_plane", label: "주방 평면 특화", price: 3300000 },
+      { id: "kitchen_finish_basic", label: "주방 마감 특화(기본: 세라믹 상판 등)", price: 5400000 },
+      { id: "fridge_cabinet", label: "냉장고장(컨버터형 등)", price: 530000 },
+      { id: "system_aircon", label: "시스템 에어컨 - 1안(거실+침실1)", price: 3650000 },
+      { id: "ceiling_airpurifier", label: "천장형 공기청정기(8안)", price: 7270000 },
+      { id: "living_ceiling", label: "거실 우물천장 + 라인조명", price: 3680000 },
+      { id: "bathroom2", label: "욕실(공용) 유상 마감", price: 1770000 }
+    ],
+    "84B": [
+      { id: "entrance_door", label: "현관 중문(3연동 슬라이딩)", price: 1600000 },
+      { id: "floor_wide_choice", label: "광폭 강마루(침실-2 평면 특화 선택 여부)", priceOptions: [
+          {k:"침실-2 선택", v:3370000},
+          {k:"침실-2 미선택", v:3800000}
+        ]},
+      { id: "living_artwall_tile", label: "거실 아트월 타일(600x1200)", price: 2680000 },
+      { id: "kitchen_plane", label: "주방 평면 특화", price: 3300000 },
+      { id: "kitchen_finish_basic", label: "주방 마감 특화(기본)", price: 5550000 },
+      { id: "fridge_cabinet", label: "냉장고장(팬트리형/장식장 특화)", price: 1590000 },
+      { id: "system_aircon", label: "시스템 에어컨(84B 1안 예시)", price: 5000000 },
+      { id: "living_ceiling", label: "거실 우물천장 + 라인조명", price: 4090000 },
+      { id: "bathroom2", label: "욕실(공용) 유상 마감", price: 1770000 }
+    ],
+    "112A": [
+      { id: "entrance_door", label: "현관 중문(원슬라이딩)", price: 1200000 },
+      { id: "entrance_design", label: "현관 디자인 특화", price: 3300000 },
+      { id: "floor_wide", label: "광폭 강마루 + 시트 판넬", price: 4030000 },
+      { id: "wood_floor", label: "원목 마루(유상)", price: 28550000 },
+      { id: "living_artwall_tile", label: "거실 아트월(타일)", price: 0 }, // 상세별 항목이 많음
+      { id: "kitchen_plane", label: "주방 평면 특화", price: 3300000 },
+      { id: "kitchen_finish_basic", label: "주방 마감 특화(기본)", price: 7420000 },
+      { id: "kitchen_finish_engineered", label: "주방 마감(엔지니어드스톤 등)", price: 10440000 },
+      { id: "fridge_cabinet", label: "냉장고장(컨버터형+키큰장)", price: 2960000 },
+      { id: "system_aircon", label: "시스템 에어컨(112A 1안 예시)", price: 5260000 },
+      { id: "ceiling_airpurifier", label: "천장형 공기청정기(예시)", price: 7270000 },
+      { id: "living_ceiling", label: "거실 우물천장 + 라인조명", price: 4190000 },
+      { id: "bathroom2", label: "욕실(공용) 유상 마감/업그레이드", price: 0 }
+    ],
+    "112B": [
+      { id: "entrance_door", label: "현관 중문", price: 1600000 },
+      { id: "floor_wide", label: "광폭 강마루 + 시트 판넬", price: 5730000 },
+      { id: "wood_floor", label: "원목 마루(유상)", price: 31590000 },
+      { id: "kitchen_plane", label: "주방 평면 특화", price: 2780000 },
+      { id: "kitchen_finish_basic", label: "주방 마감 특화(기본)", price: 7600000 },
+      { id: "fridge_cabinet", label: "냉장고장(홈바/키큰장)", price: 0 },
+      { id: "system_aircon", label: "시스템 에어컨(112B 예시)", price: 6100000 },
+      { id: "ceiling_airpurifier", label: "천장형 공기청정기(예시)", price: 7450000 },
+      { id: "living_ceiling", label: "거실 우물천장 + 라인조명", price: 4720000 },
+      { id: "bathroom2", label: "욕실(공용) 유상 마감", price: 0 }
+    ]
+  };
+
+  // UI helpers
+  const unitSel = document.getElementById('unitType');
+  const optionsArea = document.getElementById('optionsArea');
+  const breakdown = document.getElementById('breakdown');
+  const totalEl = document.getElementById('total');
+
+  function formatKRW(n){ return '₩' + n.toLocaleString('ko-KR'); }
+
+  function renderOptions(type){
+    const opts = optionsByType[type] || [];
+    optionsArea.innerHTML = '';
+    opts.forEach(opt => {
+      const wrap = document.createElement('div');
+      wrap.style.marginBottom = '8px';
+      if(opt.priceOptions){
+        // select variant
+        wrap.innerHTML = `<label style="display:block;font-weight:600;">${opt.label}</label>`;
+        const sel = document.createElement('select');
+        sel.dataset.optId = opt.id;
+        opt.priceOptions.forEach(po=>{
+          const o = document.createElement('option');
+          o.value = po.v;
+          o.text = `${po.k} — ${formatKRW(po.v)}`;
+          sel.appendChild(o);
+        });
+        wrap.appendChild(sel);
+        optionsArea.appendChild(wrap);
+        sel.addEventListener('change', calc);
+      } else {
+        const checked = '';
+        const priceText = (opt.price && opt.price>0) ? `<small style="margin-left:8px;color:#666">${formatKRW(opt.price)}</small>` : (opt.note ? `<small style="margin-left:8px;color:#999">${opt.note}</small>` : '');
+        wrap.innerHTML = `<label><input type="checkbox" data-price="${opt.price||0}" data-optid="${opt.id}"> <span style="margin-left:8px;">${opt.label}</span> ${priceText}</label>`;
+        optionsArea.appendChild(wrap);
+        wrap.querySelector('input[type=checkbox]').addEventListener('change', calc);
+      }
+    });
+    // initial calc
+    calc();
+  }
+
+  function calc(){
+    const type = unitSel.value;
+    const opts = optionsByType[type] || [];
+    let total = 0;
+    let items = [];
+    // checkbox items
+    Array.from(optionsArea.querySelectorAll('input[type=checkbox]')).forEach(cb=>{
+      if(cb.checked){
+        const id = cb.dataset.optid;
+        const opt = opts.find(o=>o.id===id);
+        const price = Number(cb.dataset.price||0);
+        total += price;
+        items.push({label: opt ? opt.label : id, price});
+      }
+    });
+    // selects (variants)
+    Array.from(optionsArea.querySelectorAll('select')).forEach(sel=>{
+      const price = Number(sel.value||0);
+      const id = sel.dataset.optId;
+      const opt = opts.find(o=>o.id===id);
+      total += price;
+      items.push({label: opt ? opt.label + " (선택)" : id, price});
+    });
+
+    // breakdown
+    if(items.length===0) breakdown.innerHTML = '<div style="color:#666">선택된 옵션이 없습니다.</div>';
+    else {
+      breakdown.innerHTML = items.map(it=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #f0f0f0;"><div>${it.label}</div><div>${formatKRW(it.price)}</div></div>`).join('');
+    }
+    totalEl.innerHTML = `<strong>총 옵션 금액: ${formatKRW(total)}</strong>`;
+  }
+
+  // initial render
+  unitSel.addEventListener('change', ()=> renderOptions(unitSel.value));
+  renderOptions(unitSel.value);
+
+})();
+</script>
+
+
+
+</body>
+</html>
